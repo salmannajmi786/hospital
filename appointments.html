@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Appointments - HealthCare+</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50 min-h-screen pt-10">
+
+<h2 class="text-3xl font-bold text-blue-700 mb-6 text-center">My Appointments</h2>
+
+<div id="appointmentsList" class="space-y-4 max-w-2xl mx-auto px-4">
+  
+</div>
+
+
+<script type="module" src="./firebase.js"></script>
+<script type="module" src="./auth.js"></script>
+
+<script>
+auth.onAuthStateChanged(user => {
+  if (!user) {
+    
+    window.location.href = "login.html";
+    return;
+  }
+
+  const appointmentsDiv = document.getElementById('appointmentsList');
+
+  db.collection('appointments')
+    .where('patientId', '==', user.uid)
+    .orderBy('date', 'asc')
+    .onSnapshot(snapshot => {
+      appointmentsDiv.innerHTML = '';
+
+      if(snapshot.empty){
+        appointmentsDiv.innerHTML = `<p class="text-center text-gray-600">No appointments found.</p>`;
+        return;
+      }
+
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        const card = document.createElement('div');
+        card.className = 'bg-white shadow-lg p-6 rounded-lg';
+
+        card.innerHTML = `
+          <h3 class="text-xl font-semibold text-blue-600 mb-1">${data.doctor}</h3>
+          <p><strong>Patient:</strong> ${data.patientName}</p>
+          <p><strong>Date:</strong> ${data.date}</p>
+          <p><strong>Time:</strong> ${data.time}</p>
+          <p><strong>Reason:</strong> ${data.reason}</p>
+          <p><strong>Status:</strong> ${data.status}</p>
+          <div class="mt-3 flex gap-2">
+            <button class="bg-yellow-400 px-3 py-1 rounded hover:bg-yellow-500" onclick="editAppointment('${doc.id}')">Edit</button>
+            <button class="bg-red-500 px-3 py-1 rounded text-white hover:bg-red-600" onclick="deleteAppointment('${doc.id}')">Cancel</button>
+          </div>
+        `;
+
+        appointmentsDiv.appendChild(card);
+      });
+    });
+});
+
+
+function deleteAppointment(id) {
+  if(confirm("Are you sure you want to cancel this appointment?")) {
+    db.collection('appointments').doc(id).delete()
+      .then(() => alert("Appointment canceled successfully"))
+      .catch(err => alert(err.message));
+  }
+}
+
+
+function editAppointment(id) {
+  const newDate = prompt("Enter new date (YYYY-MM-DD):");
+  if(!newDate) return;
+
+  const newTime = prompt("Enter new time (HH:MM):");
+  if(!newTime) return;
+
+  db.collection('appointments').doc(id).update({
+    date: newDate,
+    time: newTime
+  })
+  .then(() => alert("Appointment updated successfully"))
+  .catch(err => alert(err.message));
+}
+</script>
+
+</body>
+</html>
